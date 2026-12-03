@@ -9,6 +9,7 @@ pub mod git;
 mod github;
 mod graph;
 mod hosts;
+mod identity;
 mod ignore;
 mod patch;
 mod pulls;
@@ -121,17 +122,49 @@ fn finishing(repo: &Path) -> Result<Option<Kind>> {
 }
 
 #[tauri::command(async)]
-fn commit(undo: tauri::State<UndoLog>, repo: String, message: String) -> Result<()> {
+fn commit(
+    undo: tauri::State<UndoLog>,
+    repo: String,
+    message: String,
+    co_authors: Option<Vec<identity::Person>>,
+) -> Result<()> {
     let repo = Path::new(&repo);
+    let message = identity::with_co_authors(repo, &message, &co_authors.unwrap_or_default())?;
     // With a message typed, this is also how a merge or pick is finished.
     let kind = finishing(repo)?.unwrap_or(Kind::Commit);
     undo.track(repo, kind, || git::commit(repo, &message))
 }
 
 #[tauri::command(async)]
-fn amend(undo: tauri::State<UndoLog>, repo: String, message: String) -> Result<()> {
+fn amend(
+    undo: tauri::State<UndoLog>,
+    repo: String,
+    message: String,
+    co_authors: Option<Vec<identity::Person>>,
+) -> Result<()> {
     let repo = Path::new(&repo);
+    let message = identity::with_co_authors(repo, &message, &co_authors.unwrap_or_default())?;
     undo.track(repo, Kind::Amend, || git::amend(repo, &message))
+}
+
+#[tauri::command(async)]
+fn commit_identity(repo: String) -> Result<identity::Identity> {
+    identity::identity(Path::new(&repo))
+}
+
+#[tauri::command(async)]
+fn set_identity(repo: String, global: bool, name: String, email: String) -> Result<()> {
+    identity::set(Path::new(&repo), global, &name, &email)
+}
+
+#[tauri::command(async)]
+fn reset_identity(repo: String) -> Result<()> {
+    identity::reset_local(Path::new(&repo))
+}
+
+#[tauri::command(async)]
+fn recent_authors(repo: String) -> Result<Vec<identity::Person>> {
+    identity::recent_authors(Path::new(&repo))
 }
 
 #[tauri::command(async)]
@@ -909,6 +942,10 @@ pub fn run() {
             commit,
             amend,
             last_commit,
+            commit_identity,
+            set_identity,
+            reset_identity,
+            recent_authors,
             diff,
             file_text,
             file_image,

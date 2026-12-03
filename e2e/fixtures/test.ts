@@ -115,6 +115,13 @@ function installTauriMock({
           worktrees.find((w) => !w.current && w.branch === name)?.path ?? null,
       })),
     log: () => [commit],
+    commit_identity: () => ({
+      name: { value: 'E2E', scope: 'global' },
+      email: { value: 'e2e@example.com', scope: 'global' },
+    }),
+    recent_authors: () => [{ name: 'Ada', email: 'ada@example.com' }],
+    set_identity: () => null,
+    reset_identity: () => null,
     show_commit: () =>
       [
         commit.subject,

@@ -215,7 +215,7 @@ fn run_raw(repo: &Path, args: &[&str]) -> Result<Vec<u8>> {
     }
 }
 
-fn has_head(repo: &Path) -> Result<bool> {
+pub(crate) fn has_head(repo: &Path) -> Result<bool> {
     Ok(output(repo, &["rev-parse", "--verify", "-q", "HEAD"])?
         .status
         .success())

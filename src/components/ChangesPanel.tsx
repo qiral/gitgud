@@ -21,6 +21,7 @@ import {
   type FileChange,
   type IgnoreKind,
   type Operation,
+  type Person,
   type RepoInfo,
   type Status,
   type Submodule,
@@ -30,6 +31,13 @@ import { absolutePath, basename, dirname, extension } from '../lib/paths'
 import { useContextMenu, type MenuItem } from './ContextMenu'
 import SubmoduleList, { useUpdateSubmodules } from './SubmoduleList'
 import SuggestionDiff from './SuggestionDiff'
+import {
+  CoAuthors,
+  IdentityDialog,
+  IdentityLine,
+  isMissing,
+  useIdentity,
+} from './CommitIdentity'
 import type { Selection } from './RepoView'
 import { useTranslation } from '../i18n'
 
@@ -107,6 +115,9 @@ export default function ChangesPanel({
     setAmending(null)
   }, [hidden, amending])
   const updateSubmodules = useUpdateSubmodules(repo, act)
+  const { identity, reload: reloadIdentity } = useIdentity(repo.path, hidden)
+  const [editingIdentity, setEditingIdentity] = useState(false)
+  const [coAuthors, setCoAuthors] = useState<Person[]>([])
   const { menu, open } = useContextMenu()
   const conflicts = files.filter((f) => f.conflicted)
   const staged = files.filter(isStaged)
@@ -159,6 +170,11 @@ export default function ChangesPanel({
       await act('rebase', () => git.rebaseContinue(repo.path))
       return
     }
+    // Asked here instead of failing with git's "Please tell me who you are".
+    if (isMissing(identity)) {
+      setEditingIdentity(true)
+      return
+    }
     if (amending) {
       if (
         amending.pushed &&
@@ -174,18 +190,22 @@ export default function ChangesPanel({
         ))
       )
         return
-      if (await act('commit', () => git.amend(repo.path, message))) {
+      if (await act('commit', () => git.amend(repo.path, message, coAuthors))) {
         setAmending(null)
         setMessage('')
+        setCoAuthors([])
       }
       return
     }
     const done = await act('commit', () =>
       merging && !message.trim()
         ? git.mergeCommit(repo.path)
-        : git.commit(repo.path, message),
+        : git.commit(repo.path, message, coAuthors),
     )
-    if (done) setMessage('')
+    if (done) {
+      setMessage('')
+      setCoAuthors([])
+    }
   }
 
   const operationName =
@@ -473,6 +493,15 @@ export default function ChangesPanel({
             />
           </div>
         )}
+        {!rebasing && (
+          <CoAuthors
+            repo={repo.path}
+            value={coAuthors}
+            onChange={setCoAuthors}
+            self={identity?.email?.value}
+            disabled={busy}
+          />
+        )}
         {canAmend && (
           <label
             className="mt-1 flex items-center gap-2 text-xs text-muted"
@@ -541,7 +570,19 @@ export default function ChangesPanel({
             </button>
           </div>
         </div>
+        <IdentityLine
+          identity={identity}
+          onEdit={() => setEditingIdentity(true)}
+        />
       </div>
+      {editingIdentity && (
+        <IdentityDialog
+          repo={repo.path}
+          identity={identity}
+          onClose={() => setEditingIdentity(false)}
+          onSaved={reloadIdentity}
+        />
+      )}
     </div>
   )
 }
