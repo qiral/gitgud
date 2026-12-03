@@ -46,6 +46,24 @@ export interface LastCommit {
   pushed: boolean
 }
 
+/** A git setting and the config file it comes from: "local" for this
+ *  repository, "global" for the user, also "system", "worktree", "command". */
+export interface ConfigSetting {
+  value: string
+  scope: string
+}
+
+/** Who the next commit is made as; a part is null when git has none. */
+export interface Identity {
+  name: ConfigSetting | null
+  email: ConfigSetting | null
+}
+
+export interface Person {
+  name: string
+  email: string
+}
+
 export type Operation = 'merge' | 'cherryPick' | 'revert'
 
 export type ResetMode = 'soft' | 'mixed' | 'hard'
@@ -476,11 +494,21 @@ export const git = {
     lines: number[],
     action: LineAction,
   ) => invoke<void>('apply_lines', { repo, diff, lines, action }),
-  commit: (repo: string, message: string) =>
-    invoke<void>('commit', { repo, message }),
+  /** `coAuthors` become `Co-authored-by:` trailers. */
+  commit: (repo: string, message: string, coAuthors: Person[] = []) =>
+    invoke<void>('commit', { repo, message, coAuthors }),
   /** Replaces the last commit; nothing needs to be staged. */
-  amend: (repo: string, message: string) =>
-    invoke<void>('amend', { repo, message }),
+  amend: (repo: string, message: string, coAuthors: Person[] = []) =>
+    invoke<void>('amend', { repo, message, coAuthors }),
+  identity: (repo: string) => invoke<Identity>('commit_identity', { repo }),
+  /** For this repository only, or with `global` for every repository that
+   *  doesn't set its own. */
+  setIdentity: (repo: string, global: boolean, name: string, email: string) =>
+    invoke<void>('set_identity', { repo, global, name, email }),
+  /** Drops this repository's own identity, so the global one applies. */
+  resetIdentity: (repo: string) => invoke<void>('reset_identity', { repo }),
+  /** Who wrote commits here lately, most commits first. */
+  recentAuthors: (repo: string) => invoke<Person[]>('recent_authors', { repo }),
   lastCommit: (repo: string) =>
     invoke<LastCommit | null>('last_commit', { repo }),
   diff: (

@@ -40,7 +40,10 @@ it('amends the last commit with its message filled in', async () => {
   fireEvent.change(box, { target: { value: 'first' } })
   fireEvent.click(screen.getByRole('button', { name: 'Amend last commit' }))
   await waitFor(() =>
-    expect(calls).toContainEqual(['amend', { repo: '/r', message: 'first' }]),
+    expect(calls).toContainEqual([
+      'amend',
+      { repo: '/r', message: 'first', coAuthors: [] },
+    ]),
   )
 })
 
