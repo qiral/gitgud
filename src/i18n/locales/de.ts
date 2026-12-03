@@ -251,6 +251,7 @@ const messages: Messages = {
   'diffview.lines-selected.one': '{count} Zeile ausgewählt',
   'diffview.lines-selected.other': '{count} Zeilen ausgewählt',
   'diffview.only-whitespace': 'Nur Leerzeichen wurden geändert.',
+  'diffview.show-anyway': 'Trotzdem anzeigen',
   'diffview.select-hint':
     'Klicken zum Auswählen, Umschalt+Klick für einen Bereich',
   'diffview.show-whitespace': 'Leerzeichen-Änderungen anzeigen',
@@ -258,6 +259,7 @@ const messages: Messages = {
   'diffview.stage-lines': 'Zeilen stagen',
   'diffview.staging-paused':
     'Solange Leerzeichen-Änderungen ausgeblendet sind, lassen sich keine Zeilen auswählen.',
+  'diffview.too-large': 'Dieser Diff ist zu groß, um ihn sofort anzuzeigen.',
   'diffview.unstage-hunk': 'Hunk unstagen',
   'diffview.unstage-lines': 'Zeilen unstagen',
   'errorbar.explain-with-copilot': 'Mit Copilot erklären',

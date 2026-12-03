@@ -325,39 +325,68 @@ export interface DiffLine {
   text: string
 }
 
-/** Line-by-line differences between two texts, via their longest common
- *  subsequence. */
-// ponytail: O(n·m) table, fine for commit messages and conflict blocks;
-// switch to Myers' algorithm before using it on whole files.
-export function diffLines(before: string[], after: string[]): DiffLine[] {
-  const n = before.length
-  const m = after.length
-  const lcs = Array.from({ length: n + 1 }, () =>
-    new Array<number>(m + 1).fill(0),
+/** How many items two lists share at their start and, after that, at their
+ *  end. */
+function commonEnds<T>(a: T[], b: T[]) {
+  let start = 0
+  while (start < a.length && start < b.length && a[start] === b[start]) start++
+  let end = 0
+  while (
+    end < a.length - start &&
+    end < b.length - start &&
+    a[a.length - 1 - end] === b[b.length - 1 - end]
   )
+    end++
+  return { start, end }
+}
+
+/** Size of the table diffLines needs for these lists. */
+function diffCost<T>(a: T[], b: T[]) {
+  const { start, end } = commonEnds(a, b)
+  return (a.length - start - end) * (b.length - start - end)
+}
+
+/** Line-by-line differences between two texts, via their longest common
+ *  subsequence. What both share at the start and end is taken off first, so
+ *  nearly equal texts stay cheap. */
+// ponytail: the table in the middle is still O(n·m); callers keep it small
+// (see diffCost), switch to Myers' algorithm before diffing whole files.
+export function diffLines(before: string[], after: string[]): DiffLine[] {
+  const { start, end } = commonEnds(before, after)
+  const out: DiffLine[] = before
+    .slice(0, start)
+    .map((text) => ({ kind: 'context', text }))
+  const a = before.slice(start, before.length - end)
+  const b = after.slice(start, after.length - end)
+  const n = a.length
+  const m = b.length
+  // lcs[i * w + j]: the longest common subsequence of a[i..] and b[j..].
+  const w = m + 1
+  const lcs = new Int32Array((n + 1) * w)
   for (let i = n - 1; i >= 0; i--)
     for (let j = m - 1; j >= 0; j--)
-      lcs[i][j] =
-        before[i] === after[j]
-          ? lcs[i + 1][j + 1] + 1
-          : Math.max(lcs[i + 1][j], lcs[i][j + 1])
+      lcs[i * w + j] =
+        a[i] === b[j]
+          ? lcs[(i + 1) * w + j + 1] + 1
+          : Math.max(lcs[(i + 1) * w + j], lcs[i * w + j + 1])
 
-  const out: DiffLine[] = []
   let i = 0
   let j = 0
   while (i < n && j < m) {
-    if (before[i] === after[j]) {
-      out.push({ kind: 'context', text: before[i] })
+    if (a[i] === b[j]) {
+      out.push({ kind: 'context', text: a[i] })
       i++
       j++
-    } else if (lcs[i + 1][j] >= lcs[i][j + 1]) {
-      out.push({ kind: 'remove', text: before[i++] })
+    } else if (lcs[(i + 1) * w + j] >= lcs[i * w + j + 1]) {
+      out.push({ kind: 'remove', text: a[i++] })
     } else {
-      out.push({ kind: 'add', text: after[j++] })
+      out.push({ kind: 'add', text: b[j++] })
     }
   }
-  while (i < n) out.push({ kind: 'remove', text: before[i++] })
-  while (j < m) out.push({ kind: 'add', text: after[j++] })
+  while (i < n) out.push({ kind: 'remove', text: a[i++] })
+  while (j < m) out.push({ kind: 'add', text: b[j++] })
+  for (const text of before.slice(before.length - end))
+    out.push({ kind: 'context', text })
   return out
 }
 
@@ -369,6 +398,9 @@ export interface Segment {
 
 /** Past this many tokens per line, word highlights aren't worth the cost. */
 const MAX_TOKENS = 400
+/** Table cells word highlights may fill for one whole diff, a few tens of
+ *  milliseconds of work on a slow machine. */
+const MAX_CELLS = 2_000_000
 
 /** Words, runs of whitespace, and single other characters. */
 const tokenize = (s: string) => s.match(/\w+|\s+|[^\w\s]/g) ?? []
@@ -387,10 +419,14 @@ function merge(segments: Segment[], text: string, changed: boolean) {
 export function wordDiff(
   before: string,
   after: string,
+  budget = { cells: Infinity },
 ): [Segment[], Segment[]] | null {
   const a = tokenize(before)
   const b = tokenize(after)
   if (a.length > MAX_TOKENS || b.length > MAX_TOKENS) return null
+  const cost = diffCost(a, b)
+  if (cost > budget.cells) return null
+  budget.cells -= cost
 
   const steps = diffLines(a, b)
   const left: Segment[] = []
@@ -437,10 +473,13 @@ function changeBlocks(lines: Line[]) {
  *  removal of a block is paired with its n-th addition. Keyed by line index. */
 export function wordHighlights(lines: Line[]): Map<number, Segment[]> {
   const out = new Map<number, Segment[]>()
+  // It runs while the diff renders, which holds up the whole window, so a
+  // diff full of rewritten lines only gets highlights until this runs out.
+  const budget = { cells: MAX_CELLS }
   for (const { removed, added } of changeBlocks(lines)) {
     const n = Math.min(removed.length, added.length)
     for (let i = 0; i < n; i++) {
-      const pair = wordDiff(removed[i].text, added[i].text)
+      const pair = wordDiff(removed[i].text, added[i].text, budget)
       if (!pair) continue
       out.set(removed[i].index, pair[0])
       out.set(added[i].index, pair[1])

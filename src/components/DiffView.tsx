@@ -28,6 +28,10 @@ const BINARY = /^Binary files/m
 const VIRTUAL_FROM = 1000
 /** Hidden lines shown with one click. */
 const EXPAND_STEP = 20
+/** Diffs longer than this (in characters) wait for the user to ask before
+ *  they are read and laid out, so clicking through files never stalls on
+ *  one, e.g. a big file whose line endings all changed. */
+export const LARGE_DIFF = 1_000_000
 /** Width of the longest line in characters, tabs counted as 8 like the
  *  browser's default tab-size. */
 function longestLine(lines: Line[]) {
@@ -81,13 +85,17 @@ interface Props {
 }
 
 export default function DiffView({
-  diff,
+  diff: fullDiff,
   path,
   loadFile,
   actions: rawActions,
 }: Props) {
   const { t, tp } = useTranslation()
   const { split, ignoreWhitespace } = useDiffPrefs()
+  // The large diff the user asked to see anyway.
+  const [shownLarge, setShownLarge] = useState<string | null>(null)
+  const held = fullDiff.length > LARGE_DIFF && shownLarge !== fullDiff
+  const diff = held ? '' : fullDiff
   const parsed = useMemo(() => parseDiff(diff), [diff])
   // Belongs to one diff; another one starts with everything hidden again.
   const [opened, setOpened] = useState<{
@@ -145,6 +153,16 @@ export default function DiffView({
     setSelected(new Set())
     setAnchor(null)
   }, [diff])
+
+  if (held)
+    return (
+      <div className="flex flex-col items-start gap-2 p-6 text-muted">
+        <p>{t('diffview.too-large')}</p>
+        <ActionButton onClick={() => setShownLarge(fullDiff)}>
+          {t('diffview.show-anyway')}
+        </ActionButton>
+      </div>
+    )
 
   if (!diff.trim())
     return ignoreWhitespace ? (
