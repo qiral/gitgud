@@ -996,7 +996,7 @@ pub fn diff(
         file_in_repo(repo, path)?;
         args.extend(["--no-index", "--", "/dev/null"]);
         let out = command(repo, &args)?.arg(path_arg(path)?).output()?;
-        return Ok(String::from_utf8_lossy(&out.stdout).into_owned());
+        return within_diff_limit(String::from_utf8_lossy(&out.stdout).into_owned());
     }
     if staged {
         args.push("--cached");
@@ -1008,7 +1008,21 @@ pub fn diff(
     if let Some(orig) = orig_path {
         paths.push(orig);
     }
-    run_paths(repo, &args, &paths)
+    within_diff_limit(run_paths(repo, &args, &paths)?)
+}
+
+/// Past this a file's diff isn't sent to the window at all: moving and
+/// reading that much text would freeze it, and nobody reads it line by line.
+const MAX_DIFF_BYTES: usize = 50 * 1024 * 1024;
+
+fn within_diff_limit(diff: String) -> Result<String> {
+    if diff.len() > MAX_DIFF_BYTES {
+        return Err(GitError::Failed(format!(
+            "This diff is {} MB, too large to show.",
+            diff.len() / (1024 * 1024)
+        )));
+    }
+    Ok(diff)
 }
 
 /// Everything staged for the next commit.

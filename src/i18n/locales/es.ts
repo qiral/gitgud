@@ -253,12 +253,15 @@ const messages: Messages = {
   'diffview.lines-selected.one': '{count} línea seleccionada',
   'diffview.lines-selected.other': '{count} líneas seleccionadas',
   'diffview.only-whitespace': 'Solo cambiaron espacios en blanco.',
+  'diffview.show-anyway': 'Mostrar de todos modos',
   'diffview.select-hint': 'Haz clic para seleccionar, Mayús+clic para un rango',
   'diffview.show-whitespace': 'Mostrar cambios de espacios en blanco',
   'diffview.stage-hunk': 'Preparar bloque',
   'diffview.stage-lines': 'Preparar líneas',
   'diffview.staging-paused':
     'No se pueden seleccionar líneas mientras los cambios de espacios en blanco estén ocultos.',
+  'diffview.too-large':
+    'Este diff es demasiado grande para mostrarlo de inmediato.',
   'diffview.unstage-hunk': 'Quitar bloque de preparados',
   'diffview.unstage-lines': 'Quitar líneas de preparados',
   'errorbar.explain-with-copilot': 'Explicar con Copilot',

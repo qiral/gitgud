@@ -182,6 +182,20 @@ describe('diffLines', () => {
     ])
   })
 
+  it('keeps what both share at the start and end', () => {
+    expect(diffLines(['a', 'b', 'c', 'd'], ['a', 'c', 'd', 'e'])).toEqual([
+      { kind: 'context', text: 'a' },
+      { kind: 'remove', text: 'b' },
+      { kind: 'context', text: 'c' },
+      { kind: 'context', text: 'd' },
+      { kind: 'add', text: 'e' },
+    ])
+    expect(diffLines(['a', 'a'], ['a'])).toEqual([
+      { kind: 'context', text: 'a' },
+      { kind: 'remove', text: 'a' },
+    ])
+  })
+
   it('handles an empty side', () => {
     expect(diffLines([], ['new'])).toEqual([{ kind: 'add', text: 'new' }])
     expect(diffLines(['old'], [])).toEqual([{ kind: 'remove', text: 'old' }])
@@ -231,6 +245,48 @@ describe('wordHighlights', () => {
     )
     // Nothing to pair the extra addition with.
     expect(at('const c = 3')).toBeUndefined()
+  })
+
+  it('stays quick on a big file where every line changed', () => {
+    // Like a long Markdown file whose line endings changed on Windows.
+    const text = (i: number, word: string) =>
+      `line ${i} ` +
+      Array.from({ length: 60 }, (_, j) => `${word}${j}`).join(' ')
+    const n = 5000
+    const lines = parseDiff(
+      [
+        'diff --git a/x.md b/x.md',
+        '--- a/x.md',
+        '+++ b/x.md',
+        `@@ -1,${n} +1,${n} @@`,
+        ...Array.from({ length: n }, (_, i) => `-${text(i, 'w')}`),
+        ...Array.from({ length: n }, (_, i) => `+${text(i, 'w')}\r`),
+      ].join('\n'),
+    )
+    const started = performance.now()
+    const marks = wordHighlights(lines)
+    expect(performance.now() - started).toBeLessThan(500)
+    expect(marks.size).toBe(2 * n)
+  })
+
+  it('stops comparing once a diff of rewritten lines gets too costly', () => {
+    const n = 2000
+    const words = (i: number, w: string) =>
+      Array.from({ length: 100 }, (_, j) => (j % 2 ? `${w}${i}` : 'same')).join(
+        ' ',
+      )
+    const lines = parseDiff(
+      [
+        '@@ -1,1 +1,1 @@',
+        ...Array.from({ length: n }, (_, i) => `-${words(i, 'a')}`),
+        ...Array.from({ length: n }, (_, i) => `+${words(i, 'b')}`),
+      ].join('\n'),
+    )
+    const started = performance.now()
+    const marks = wordHighlights(lines)
+    expect(performance.now() - started).toBeLessThan(500)
+    expect(marks.size).toBeGreaterThan(0)
+    expect(marks.size).toBeLessThan(2 * n)
   })
 })
 

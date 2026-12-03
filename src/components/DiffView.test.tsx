@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { mockIPC } from '@tauri-apps/api/mocks'
-import DiffView from './DiffView'
+import DiffView, { LARGE_DIFF } from './DiffView'
 import { setDiffPref } from '../lib/diffPrefs'
 
 const DIFF = `diff --git a/f.txt b/f.txt
@@ -210,5 +210,18 @@ describe('DiffView options', () => {
     const stageHunk = screen.getAllByText('Stage hunk')[0]
     expect(stageHunk.parentElement!.className).toContain('sticky')
     expect(stageHunk.parentElement!.className).toContain('right-2')
+  })
+})
+
+describe('large diffs', () => {
+  it('waits for the user before showing a diff too large to show at once', () => {
+    const line = '+' + 'x'.repeat(99) + '\n'
+    const big =
+      'diff --git a/big.md b/big.md\n--- a/big.md\n+++ b/big.md\n@@ -0,0 +1,20000 @@\n' +
+      line.repeat(Math.ceil(LARGE_DIFF / line.length) + 1)
+    const { container } = render(<DiffView diff={big} path="big.md" />)
+    expect(container.querySelectorAll('tr')).toHaveLength(0)
+    fireEvent.click(screen.getByText('Show anyway'))
+    expect(container.querySelectorAll('tr').length).toBeGreaterThan(0)
   })
 })

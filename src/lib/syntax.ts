@@ -271,7 +271,7 @@ export function parseHighlighted(html: string): Token[][] {
 }
 
 /** Colors more code than this would hold up the window for too long. */
-const MAX_CODE = 400_000
+const MAX_CODE = 150_000
 /** Lines this long are usually minified code. */
 const MAX_LINE = 2_000
 

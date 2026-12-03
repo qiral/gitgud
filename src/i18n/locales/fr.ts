@@ -254,12 +254,15 @@ const messages: Messages = {
   'diffview.lines-selected.one': '{count} ligne sélectionnée',
   'diffview.lines-selected.other': '{count} lignes sélectionnées',
   'diffview.only-whitespace': 'Seuls des espaces ont changé.',
+  'diffview.show-anyway': 'Afficher quand même',
   'diffview.select-hint': 'Cliquez pour sélectionner, Maj+clic pour une plage',
   'diffview.show-whitespace': "Afficher les modifications d'espaces",
   'diffview.stage-hunk': 'Indexer le bloc',
   'diffview.stage-lines': 'Indexer les lignes',
   'diffview.staging-paused':
     "Impossible de sélectionner des lignes tant que les modifications d'espaces sont masquées.",
+  'diffview.too-large':
+    'Ce diff est trop volumineux pour être affiché directement.',
   'diffview.unstage-hunk': 'Désindexer le bloc',
   'diffview.unstage-lines': 'Désindexer les lignes',
   'errorbar.explain-with-copilot': 'Expliquer avec Copilot',

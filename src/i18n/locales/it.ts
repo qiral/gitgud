@@ -250,6 +250,7 @@ const messages: Messages = {
   'diffview.lines-selected.one': '{count} riga selezionata',
   'diffview.lines-selected.other': '{count} righe selezionate',
   'diffview.only-whitespace': 'Sono cambiati solo gli spazi.',
+  'diffview.show-anyway': 'Mostra comunque',
   'diffview.select-hint':
     'Fai clic per selezionare, Maiusc+clic per un intervallo',
   'diffview.show-whitespace': 'Mostra modifiche agli spazi',
@@ -257,6 +258,8 @@ const messages: Messages = {
   'diffview.stage-lines': 'Aggiungi righe allo stage',
   'diffview.staging-paused':
     'Non puoi selezionare righe mentre le modifiche agli spazi sono nascoste.',
+  'diffview.too-large':
+    'Questo diff è troppo grande per essere mostrato subito.',
   'diffview.unstage-hunk': 'Rimuovi blocco dallo stage',
   'diffview.unstage-lines': 'Rimuovi righe dallo stage',
   'errorbar.explain-with-copilot': 'Spiega con Copilot',
