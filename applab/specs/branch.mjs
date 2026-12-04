@@ -26,10 +26,17 @@ try {
     { timeout: 30000, timeoutMsg: `the toolbar never showed ${created}` },
   )
 
-  const head = git('rev-parse', '--abbrev-ref', 'HEAD')
-  if (head !== created) {
-    throw new Error(`HEAD on disk is ${head}, not ${created}`)
-  }
+  // The menu's own "create" row names the branch too, so the toolbar text
+  // can show up before git has switched: wait for the disk instead.
+  let head = ''
+  await browser
+    .waitUntil(
+      async () => (head = git('rev-parse', '--abbrev-ref', 'HEAD')) === created,
+      { timeout: 15000 },
+    )
+    .catch(() => {
+      throw new Error(`HEAD on disk is ${head}, not ${created}`)
+    })
   console.log(`  ok: git says HEAD is ${head}`)
 
   // And it is a real branch with main's tip, made by the app's own command.

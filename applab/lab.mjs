@@ -67,10 +67,7 @@ async function attach() {
     }
     if (i === 150) {
       app.kill()
-      throw new Error(
-        `WebView2 never opened DevTools on port ${cdpPort}: the app ` +
-          'ignores WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS',
-      )
+      throw new Error(`WebView2 never opened DevTools on port ${cdpPort}`)
     }
     await new Promise((r) => setTimeout(r, 200))
   }
@@ -84,7 +81,9 @@ async function attach() {
     },
     logLevel: 'warn',
   })
-  // Ending the session doesn't close an app the driver didn't start.
+  // Ending the session doesn't close an app the driver didn't start, and a
+  // child still running would keep node from ever exiting: close it then.
+  app.unref()
   process.on('exit', () => app.kill())
   return browser
 }

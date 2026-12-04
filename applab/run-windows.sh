@@ -37,7 +37,10 @@ stop() {
   taskkill //F //IM gitgud.exe >/dev/null 2>&1
   # WebView2's own processes hold the profile for a moment after.
   taskkill //F //IM msedgewebview2.exe >/dev/null 2>&1
-  sleep 1
+  for _ in $(seq 1 30); do
+    tasklist //FI "IMAGENAME eq msedgewebview2.exe" 2>/dev/null | grep -qi msedgewebview2 || break
+    sleep 0.5
+  done
   taskkill //F //IM msedgedriver.exe >/dev/null 2>&1
   driver_pid=""
 }
