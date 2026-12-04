@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { Profiler } from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { mockIPC } from '@tauri-apps/api/mocks'
 import DiffView, { LARGE_DIFF } from './DiffView'
@@ -224,4 +225,34 @@ describe('large diffs', () => {
     fireEvent.click(screen.getByText('Show anyway'))
     expect(container.querySelectorAll('tr').length).toBeGreaterThan(0)
   })
+})
+
+it('settles after switching to another file', async () => {
+  // A new empty "expanded" object on each render of a second diff
+  // recomputed its lines, then its syntax colors, whose arrival rendered
+  // again, forever: the app slowed down after the second click on a file.
+  const code = (n: number) => `diff --git a/f${n}.ts b/f${n}.ts
+--- a/f${n}.ts
++++ b/f${n}.ts
+@@ -1,2 +1,2 @@
+-export const a = ${n}
++export const a = ${n + 1}
+ export const b = 2
+`
+  let renders = 0
+  const counted = (diff: string) => (
+    <Profiler id="diff" onRender={() => renders++}>
+      <DiffView diff={diff} path="f.ts" loadFile={async () => null} />
+    </Profiler>
+  )
+  const { rerender } = render(counted(code(1)))
+  const shows = (text: string) =>
+    waitFor(() => expect(document.body.textContent).toContain(text))
+  await shows('a = 2')
+  rerender(counted(code(5)))
+  await shows('a = 6')
+  await new Promise((r) => setTimeout(r, 300))
+  renders = 0
+  await new Promise((r) => setTimeout(r, 300))
+  expect(renders).toBe(0)
 })
