@@ -13,10 +13,15 @@ const git = (...args) =>
   execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8' }).trim()
 
 const shows = (browser, what, timeoutMsg) =>
-  browser.waitUntil(async () => (await text(browser)).includes(what), {
-    timeout: 10000,
-    timeoutMsg,
-  })
+  browser
+    .waitUntil(async () => (await text(browser)).includes(what), {
+      timeout: 10000,
+    })
+    .catch(async () => {
+      // What was on screen instead, for a failure seen only on one system.
+      const screen = (await text(browser)).replace(/\s+/g, ' ').slice(0, 600)
+      throw new Error(`${timeoutMsg}; the window showed: ${screen}`)
+    })
 
 // The Changes and History tabs: their text starts with the name, then the
 // count. Other buttons only mention it ("Discard changes", "File history").

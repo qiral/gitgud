@@ -165,6 +165,7 @@ export default function RepoView({
         git.undoAvailable(repo.path),
         git.submodules(repo.path),
       ])
+      trace('loaded', `${s.files.length} changes, ${c.length} commits`)
       // Always a new status: the open diff reloads with it, and the file may
       // have changed without its status changing.
       setStatus(s)

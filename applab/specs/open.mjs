@@ -13,10 +13,20 @@ const git = (...args) =>
 const browser = await launch()
 try {
   await openFixture(browser)
-  const shown = await text(browser)
 
   // Commits: the fixture's subjects, straight from git, all of them on screen.
+  // The toolbar can paint before the history does (git is slower on Windows).
   const subjects = git('log', '--format=%s', 'main').split('\n')
+  let shown = ''
+  await browser
+    .waitUntil(
+      async () => {
+        shown = await text(browser)
+        return subjects.every((s) => shown.includes(s))
+      },
+      { timeout: 15000 },
+    )
+    .catch(() => {})
   for (const subject of subjects) {
     if (!shown.includes(subject)) {
       throw new Error(`history is missing ${JSON.stringify(subject)}`)
