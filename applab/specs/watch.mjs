@@ -33,7 +33,16 @@ try {
   await openFixture(browser)
 
   // Switching tabs only shows what's already loaded.
-  await (await tab(browser, 'Changes')).click()
+  // A clean repository opens on History once it has loaded, which on a slow
+  // machine can come after this click: click until the commit box is there.
+  await browser.waitUntil(
+    async () => {
+      if (await (await browser.$('textarea')).isDisplayed()) return true
+      await (await tab(browser, 'Changes')).click()
+      return false
+    },
+    { timeout: 15000, interval: 500, timeoutMsg: 'the Changes tab never opened' },
+  )
   writeFileSync(join(repo, 'from-an-editor.txt'), 'saved elsewhere\n')
   await shows(browser, 'from-an-editor.txt', 'the new file never showed up in Changes')
   console.log('  ok: a file written on disk showed up in Changes')
