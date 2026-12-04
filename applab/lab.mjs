@@ -12,9 +12,8 @@ const binary = process.env.LAB_APP_BINARY
 const port = Number(process.env.LAB_DRIVER_PORT)
 const repo = process.env.LAB_REPO
 // On Windows the lab starts the app itself with WebView2's DevTools on this
-// port, and msedgedriver attaches to it (run-windows.sh). Launched by the
-// driver, the app never opened the port and sessions failed with
-// "DevToolsActivePort file doesn't exist".
+// port, and msedgedriver attaches to it (run-windows.sh). The app adds the
+// variable below to WebView2's arguments itself (see `context` in lib.rs).
 const cdpPort = Number(process.env.LAB_CDP_PORT) || 0
 
 if (!binary || !port || !repo) {

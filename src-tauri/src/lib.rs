@@ -935,6 +935,31 @@ fn unwatch_repo(watchers: tauri::State<Watchers>, repo: String) {
     watchers.unwatch(&repo);
 }
 
+/// The app's config, with WebView2's own environment variable honored.
+///
+/// wry always hands WebView2 browser arguments of its own, and those win
+/// over `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`. That variable is how
+/// msedgedriver opens DevTools to drive the window (and how anyone would
+/// pass a flag to WebView2 to look into a problem), so it's added to wry's
+/// defaults here instead of being lost.
+fn context() -> tauri::Context<tauri::Wry> {
+    #[allow(unused_mut)]
+    let mut context = tauri::generate_context!();
+    #[cfg(windows)]
+    if let Some(extra) = std::env::var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS")
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+    {
+        // wry's defaults, which a value of our own replaces.
+        const WRY: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection";
+        for window in &mut context.config_mut().app.windows {
+            let base = window.additional_browser_args.as_deref().unwrap_or(WRY);
+            window.additional_browser_args = Some(format!("{base} {extra}"));
+        }
+    }
+    context
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -1070,7 +1095,7 @@ pub fn run() {
             copilot_pull_request,
             copilot_resolve,
         ])
-        .build(tauri::generate_context!())
+        .build(context())
         .expect("error while running tauri application")
         .run(|app, event| {
             if let tauri::RunEvent::Exit = event {

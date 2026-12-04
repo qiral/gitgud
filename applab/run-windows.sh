@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # The app lab on Windows, for CI (.github/workflows/applab-windows.yml): the
 # same specs as run.sh, driving the real app in WebView2. lab.mjs starts the
-# app with DevTools open and msedgedriver attaches to it; tauri-driver isn't
-# used, since an app it launched never opened DevTools. No Xvfb or /proc
+# app with DevTools open and msedgedriver attaches to it. No Xvfb or /proc
 # here, so it's its own script; it runs in Git Bash.
 #
 #   applab/run-windows.sh <msedgedriver.exe> [spec ...]
@@ -36,6 +35,9 @@ profile="$LOCALAPPDATA/dev.gitgud.app"
 stop() {
   [ -n "${driver_pid:-}" ] && kill "$driver_pid" 2>/dev/null
   taskkill //F //IM gitgud.exe >/dev/null 2>&1
+  # WebView2's own processes hold the profile for a moment after.
+  taskkill //F //IM msedgewebview2.exe >/dev/null 2>&1
+  sleep 1
   taskkill //F //IM msedgedriver.exe >/dev/null 2>&1
   driver_pid=""
 }
