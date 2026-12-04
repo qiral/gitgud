@@ -35,7 +35,8 @@ export async function launch() {
   // The window exists before the React tree does; the root div is painted
   // empty for a moment. Wait for text instead of a timeout.
   await browser.waitUntil(
-    async () => (await browser.execute(() => document.body.innerText.length)) > 0,
+    async () =>
+      (await browser.execute(() => document.body.innerText.length)) > 0,
     { timeout: 30000, timeoutMsg: 'the app never painted any text' },
   )
 
@@ -43,8 +44,7 @@ export async function launch() {
 }
 
 /** The whole visible text of the window, the cheapest assertion there is. */
-export const text = (browser) =>
-  browser.execute(() => document.body.innerText)
+export const text = (browser) => browser.execute(() => document.body.innerText)
 
 /** A button whose whole text contains `label` as typed. */
 export const button = (browser, label) =>
@@ -57,11 +57,8 @@ export const button = (browser, label) =>
  */
 export async function openFixture(browser) {
   await browser.execute((path) => {
-    const name = path.split('/').pop()
-    localStorage.setItem(
-      'gitgud.recentRepos',
-      JSON.stringify([{ path, name }]),
-    )
+    const name = path.split(/[\\/]/).pop()
+    localStorage.setItem('gitgud.recentRepos', JSON.stringify([{ path, name }]))
   }, repo)
 
   await browser.refresh()
@@ -69,11 +66,16 @@ export async function openFixture(browser) {
   // just written. Only the start screen needs a click, and only on its own
   // list: the toolbar's Repository button carries the same title, and a
   // click there opens its menu over the tabs.
-  const recent = await browser.$(`li > button[title="${repo}"]`)
+  // A Windows path's backslashes would be escapes in a CSS string.
+  const title = repo.replace(/["\\]/g, '\\$&')
+  const recent = await browser.$(`li > button[title="${title}"]`)
   const opened = async () => (await text(browser)).includes('Current branch')
   await browser.waitUntil(
     async () => (await opened()) || (await recent.isDisplayed()),
-    { timeout: 30000, timeoutMsg: 'neither the start screen nor the repository showed up' },
+    {
+      timeout: 30000,
+      timeoutMsg: 'neither the start screen nor the repository showed up',
+    },
   )
   if (!(await opened())) await recent.click()
 

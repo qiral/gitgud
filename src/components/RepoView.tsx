@@ -59,6 +59,7 @@ import { useRepoCommands, type Tab } from './RepoCommands'
 import { usePullRequests } from './PullRequests'
 import { useDiffPrefs } from '../lib/diffPrefs'
 import { readPrune, useFetchEvery } from '../lib/remotes'
+import { trace } from '../lib/trace'
 
 /** What the right-hand pane is showing. */
 export type Selection =
@@ -194,7 +195,9 @@ export default function RepoView({
     try {
       do {
         askedAgain.current = false
+        const start = performance.now()
         await latestRefresh.current()
+        trace('refresh', `${(performance.now() - start).toFixed(1)}ms`)
       } while (askedAgain.current)
     } finally {
       refreshing.current = false
@@ -305,6 +308,10 @@ export default function RepoView({
 
   useEffect(() => {
     const unlisten = listen<string>('repo-changed', (e) => {
+      trace(
+        'repo-changed',
+        e.payload === repo.path ? 'this repo' : 'another repo',
+      )
       if (e.payload === repo.path) refreshSoon()
     })
     git.watch(repo.path).catch((e) => console.warn(errorMessage(e)))

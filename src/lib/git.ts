@@ -1,5 +1,5 @@
 // Typed wrappers around the Rust commands in src-tauri/src/lib.rs.
-import { invoke } from '@tauri-apps/api/core'
+import { invoke } from './trace'
 
 export interface RepoInfo {
   path: string

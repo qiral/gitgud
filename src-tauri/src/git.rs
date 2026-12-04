@@ -13,6 +13,7 @@ use crate::graph::{self, GraphRow};
 use crate::patch;
 use crate::remotes;
 use crate::signing;
+use crate::trace;
 use std::io::{BufRead, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Output, Stdio};
@@ -118,7 +119,13 @@ fn command(repo: &Path, args: &[&str]) -> Result<Command> {
     Ok(cmd)
 }
 
+/// Times one git run in the trace log, when it's on.
+fn traced(args: &[&str]) -> Option<trace::Span> {
+    trace::span("git", || trace::args(args))
+}
+
 pub(crate) fn output(repo: &Path, args: &[&str]) -> Result<Output> {
+    let _t = traced(args);
     Ok(command(repo, args)?.output()?)
 }
 
@@ -126,6 +133,7 @@ pub(crate) fn output(repo: &Path, args: &[&str]) -> Result<Output> {
 /// valid UTF-8: a `<commit>:<path>` object name for a file whose name isn't
 /// text, for instance.
 pub(crate) fn output_os(repo: &Path, args: &[&str], arg: &std::ffi::OsStr) -> Result<Output> {
+    let _t = traced(args);
     Ok(command(repo, args)?.arg(arg).output()?)
 }
 
@@ -136,6 +144,7 @@ pub(crate) fn run(repo: &Path, args: &[&str]) -> Result<String> {
 
 /// Like [`run`], with extra environment variables (used for credentials).
 pub(crate) fn run_with_env(repo: &Path, args: &[&str], env: &[(String, String)]) -> Result<String> {
+    let _t = traced(args);
     let out = command(repo, args)?.envs(env.iter().cloned()).output()?;
     finish(out, args)
 }
@@ -144,6 +153,7 @@ pub(crate) fn run_with_env(repo: &Path, args: &[&str], env: &[(String, String)])
 /// valid UTF-8 arrives in the quoted form [`parse_status`] makes of it, so
 /// it goes back to the bytes it came from before git sees it.
 pub(crate) fn run_paths(repo: &Path, args: &[&str], paths: &[impl AsRef<str>]) -> Result<String> {
+    let _t = traced(args);
     let mut cmd = command(repo, args)?;
     for path in paths {
         cmd.arg(path_arg(path.as_ref())?);
@@ -155,6 +165,7 @@ pub(crate) fn run_paths(repo: &Path, args: &[&str], paths: &[impl AsRef<str>]) -
 /// Like [`run`], writing `input` to git's stdin.
 pub(crate) fn run_with_input(repo: &Path, args: &[&str], input: &str) -> Result<String> {
     use std::io::Write;
+    let _t = traced(args);
     let mut child = command(repo, args)?
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -172,6 +183,7 @@ pub(crate) fn run_with_input(repo: &Path, args: &[&str], input: &str) -> Result<
 /// thread, so a big input can't wait on git while git waits on its output.
 pub(crate) fn output_with_input(repo: &Path, args: &[&str], input: Vec<u8>) -> Result<Output> {
     use std::io::Write;
+    let _t = traced(args);
     let mut child = command(repo, args)?
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -207,6 +219,7 @@ fn finish(out: Output, args: &[&str]) -> Result<String> {
 /// Like [`run`], but stdout as it came: a file name that isn't valid UTF-8
 /// has to survive as bytes until [`parse_status`] has looked at it.
 fn run_raw(repo: &Path, args: &[&str]) -> Result<Vec<u8>> {
+    let _t = traced(args);
     let out = command(repo, args)?.output()?;
     if out.status.success() {
         Ok(out.stdout)
@@ -995,6 +1008,7 @@ pub fn diff(
         // it really is.
         file_in_repo(repo, path)?;
         args.extend(["--no-index", "--", "/dev/null"]);
+        let _t = traced(&args);
         let out = command(repo, &args)?.arg(path_arg(path)?).output()?;
         return within_diff_limit(String::from_utf8_lossy(&out.stdout).into_owned());
     }
@@ -1448,6 +1462,7 @@ pub fn search_log(repo: &Path, query: &str, limit: u32) -> Result<Vec<Commit>> {
 fn search_history(repo: &Path, needle: &str, limit: usize) -> Result<Vec<Commit>> {
     let mut args = vec!["log", "--date-order", "--decorate=full", SEARCH_FORMAT];
     args.extend_from_slice(&ALL_REFS);
+    let _t = traced(&args);
     let mut child = command(repo, &args)?
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

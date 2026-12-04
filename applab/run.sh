@@ -192,6 +192,8 @@ for spec in "$here"/specs/*.mjs; do
   export XDG_DATA_HOME="$work/$name/data"
   export XDG_CACHE_HOME="$work/$name/cache"
   export XDG_CONFIG_HOME="$work/$name/config"
+  # The app's own diagnostic log (src-tauri/src/trace.rs), kept per spec.
+  export GITGUD_TRACE="$work/$name/trace.log"
   mkdir -p "$LAB_REPO" "$XDG_DATA_HOME" "$XDG_CACHE_HOME" "$XDG_CONFIG_HOME"
   "$here/fixtures/make-repo.sh" "$LAB_REPO" >/dev/null
 
