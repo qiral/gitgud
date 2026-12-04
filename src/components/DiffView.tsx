@@ -43,6 +43,12 @@ function longestLine(lines: Line[]) {
   return max
 }
 
+/** One object for every diff with nothing expanded. A new `{}` on each
+ *  render would recompute the lines, and with them the syntax colors, whose
+ *  arrival renders again: a loop that kept the CPU busy for good once a
+ *  second file had been opened. */
+const NOTHING_EXPANDED: Expanded = Object.freeze({})
+
 const ROW: Record<LineKind, string> = {
   add: 'bg-added-bg',
   remove: 'bg-removed-bg',
@@ -107,7 +113,7 @@ export default function DiffView({
   const { file, expanded } =
     opened.diff === diff
       ? opened
-      : { file: undefined, expanded: {} as Expanded }
+      : { file: undefined, expanded: NOTHING_EXPANDED }
   const lines = useMemo(
     () =>
       loadFile && file !== null
