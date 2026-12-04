@@ -65,7 +65,8 @@ async function attach() {
     } catch {
       // Not up yet.
     }
-    if (i === 150) {
+    // A cold WebView2, the first start on a fresh machine, takes its time.
+    if (i === 450) {
       app.kill()
       throw new Error(`WebView2 never opened DevTools on port ${cdpPort}`)
     }
