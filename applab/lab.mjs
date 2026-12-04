@@ -85,14 +85,7 @@ async function attach() {
     logLevel: 'warn',
   })
   // Ending the session doesn't close an app the driver didn't start.
-  const end = browser.deleteSession.bind(browser)
-  browser.deleteSession = async (...args) => {
-    try {
-      return await end(...args)
-    } finally {
-      app.kill()
-    }
-  }
+  process.on('exit', () => app.kill())
   return browser
 }
 
