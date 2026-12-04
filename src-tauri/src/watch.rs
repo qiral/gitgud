@@ -248,10 +248,50 @@ fn listen(
                 Err(RecvTimeoutError::Disconnected) => return,
             }
         }
-        if matters(layout, batch, watcher) {
+        let count = batch.len();
+        let summary = crate::trace::enabled().then(|| summarize(&batch));
+        let matters = matters(layout, batch, watcher);
+        if let Some(summary) = summary {
+            crate::trace::write("watch", || {
+                format!(
+                    "{count} events in {:.0}ms, {} {summary}",
+                    start.elapsed().as_secs_f64() * 1000.0,
+                    if matters { "refresh" } else { "skip" },
+                )
+            });
+        }
+        if matters {
             changed();
         }
     }
+}
+
+/// What a batch was about, for the trace: the first few paths and kinds.
+fn summarize(batch: &[notify::Result<Event>]) -> String {
+    let mut seen = Vec::new();
+    for event in batch {
+        match event {
+            Ok(e) => {
+                for p in &e.paths {
+                    let item = format!("{:?} {}", e.kind, p.display());
+                    if !seen.contains(&item) {
+                        seen.push(item);
+                    }
+                }
+                if e.need_rescan() {
+                    seen.push("rescan".into());
+                }
+            }
+            Err(e) => seen.push(format!("error {e}")),
+        }
+    }
+    let more = seen.len().saturating_sub(8);
+    seen.truncate(8);
+    let mut out = seen.join(" | ");
+    if more > 0 {
+        out.push_str(&format!(" | and {more} more"));
+    }
+    out
 }
 
 /// Whether a batch of events changes anything the app shows. On Linux it

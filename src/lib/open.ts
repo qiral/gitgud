@@ -1,4 +1,4 @@
-import { invoke } from '@tauri-apps/api/core'
+import { invoke } from './trace'
 import { message } from '@tauri-apps/plugin-dialog'
 import { errorMessage } from './git'
 

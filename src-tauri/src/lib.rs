@@ -17,6 +17,7 @@ mod rebase;
 mod remotes;
 mod signing;
 mod submodules;
+mod trace;
 mod undo;
 mod watch;
 mod worktrees;
@@ -898,11 +899,33 @@ fn cancel_clone(cancel: tauri::State<CloneCancel>) {
     cancel.cancel();
 }
 
+/// Whether the frontend should send its side of the trace (see trace.rs).
+#[tauri::command]
+fn trace_enabled() -> bool {
+    trace::enabled()
+}
+
+/// Where the trace goes, to tell the person who'll send it.
+#[tauri::command]
+fn trace_path() -> Option<String> {
+    trace::path().map(|p| p.to_string_lossy().into_owned())
+}
+
+/// Lines from the frontend: `kind what`, already timed there.
+#[tauri::command]
+fn trace_log(lines: Vec<String>) {
+    for line in lines {
+        let (kind, what) = line.split_once(' ').unwrap_or((&line, ""));
+        trace::write(&format!("ui.{kind}"), || what.to_string());
+    }
+}
+
 /// Sends `repo-changed` with `repo` whenever it changes on disk.
 #[tauri::command(async)]
 fn watch_repo(app: tauri::AppHandle, watchers: tauri::State<Watchers>, repo: String) -> Result<()> {
     let payload = repo.clone();
     watchers.watch(&repo, move || {
+        trace::write("emit", || watch::CHANGED.to_string());
         let _ = app.emit(watch::CHANGED, &payload);
     })
 }
@@ -916,6 +939,7 @@ fn unwatch_repo(watchers: tauri::State<Watchers>, repo: String) {
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
+            trace::init(app.path().app_log_dir().ok());
             github::set_app(app.handle().clone());
             Ok(())
         })
@@ -929,6 +953,9 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .invoke_handler(tauri::generate_handler![
             initial_repo,
+            trace_enabled,
+            trace_path,
+            trace_log,
             open_url,
             open_repo,
             watch_repo,
