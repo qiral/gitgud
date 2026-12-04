@@ -43,9 +43,6 @@ jobs:
       - name: Build the debug app
         run: npm run tauri build -- --debug --no-bundle
 
-      - name: Install tauri-driver
-        run: cargo install tauri-driver --locked
-
       # msedgedriver has to match the WebView2 runtime the app runs in, not
       # the Edge browser, though on a fresh runner they're usually the same.
       - name: Fetch msedgedriver for this WebView2
@@ -106,7 +103,7 @@ jobs:
           name: applab-windows
           path: |
             ${{ runner.temp }}/applab/*/trace.log
-            ${{ runner.temp }}/applab/*/tauri-driver.log
+            ${{ runner.temp }}/applab/*/driver.log
             ${{ runner.temp }}/lab.txt
           if-no-files-found: ignore
           retention-days: 14

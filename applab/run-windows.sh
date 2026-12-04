@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # The app lab on Windows, for CI (.github/workflows/applab-windows.yml): the
-# same specs as run.sh, driving the real app in WebView2 through tauri-driver
-# and msedgedriver. No Xvfb or /proc here, so it's its own script; it runs in
-# Git Bash.
+# same specs as run.sh, driving the real app in WebView2. lab.mjs starts the
+# app with DevTools open and msedgedriver attaches to it; tauri-driver isn't
+# used, since an app it launched never opened DevTools. No Xvfb or /proc
+# here, so it's its own script; it runs in Git Bash.
 #
 #   applab/run-windows.sh <msedgedriver.exe> [spec ...]
 #
@@ -28,6 +29,7 @@ mkdir -p "$work"
 win() { cygpath -w "$1"; }
 export LAB_APP_BINARY="$(win "$binary")"
 export LAB_DRIVER_PORT=4444
+export LAB_CDP_PORT=9222
 export LAB_WORK="$(win "$work")"
 profile="$LOCALAPPDATA/dev.gitgud.app"
 
@@ -35,7 +37,6 @@ stop() {
   [ -n "${driver_pid:-}" ] && kill "$driver_pid" 2>/dev/null
   taskkill //F //IM gitgud.exe >/dev/null 2>&1
   taskkill //F //IM msedgedriver.exe >/dev/null 2>&1
-  taskkill //F //IM tauri-driver.exe >/dev/null 2>&1
   driver_pid=""
 }
 trap stop EXIT
@@ -51,8 +52,7 @@ for name in "${specs[@]}"; do
   export GITGUD_TRACE="$(win "$dir/trace.log")"
   bash "$here/fixtures/make-repo.sh" "$dir/fixture" >/dev/null
 
-  tauri-driver --port "$LAB_DRIVER_PORT" --native-driver "$native" \
-    >"$dir/tauri-driver.log" 2>&1 &
+  "$native" --port="$LAB_DRIVER_PORT" >"$dir/driver.log" 2>&1 &
   driver_pid=$!
   ready=0
   for _ in $(seq 1 100); do
@@ -64,7 +64,7 @@ for name in "${specs[@]}"; do
   done
   if [ "$ready" != 1 ]; then
     echo "the WebDriver endpoint never became ready:" >&2
-    tail -20 "$dir/tauri-driver.log" >&2
+    tail -20 "$dir/driver.log" >&2
     failed+=("$name")
     stop
     continue
